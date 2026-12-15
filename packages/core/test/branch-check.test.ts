@@ -125,15 +125,16 @@ describe('switchRepoFolder', () => {
     expect(repoOf(core, repoId).worktree).toBeUndefined();
   });
 
-  it('starts every Service when none was running', async () => {
+  it('starts nothing when no Service was running', async () => {
     const { core, repoId, repoPath } = await gitRepo('client');
     const feature = addWorktree(repoPath, 'client-x', 'feat/x');
 
-    await core.switchRepoFolder(repoId, feature);
+    const result = await core.switchRepoFolder(repoId, feature);
 
-    expect(statusOf(core, repoId, 'api')).toBe('running');
-    expect(statusOf(core, repoId, 'worker')).toBe('running');
-    expect(lastCwd(core, repoId, 'worker')).toBe(feature.toLowerCase());
+    expect(result).toEqual({ notFound: [], notRunning: [] });
+    expect(statusOf(core, repoId, 'api')).toBe('stopped');
+    expect(statusOf(core, repoId, 'worker')).toBe('stopped');
+    expect(repoOf(core, repoId).worktree).toEqual({ path: expect.stringMatching(/client-x$/), branch: 'feat/x' });
   });
 
   it("uses the Worktree's .devpanel.yml over the Local Config and reports a Service it lacks", async () => {
@@ -238,6 +239,7 @@ describe('Branch Check', () => {
     await core.startService(ids.client!, 'api');
     await core.startService(ids.server!, 'api');
     await core.switchRepoFolder(ids.other!, otherY);
+    await core.startService(ids.other!, 'api');
     for (const name of ['client', 'server', 'other']) await waitForStatus(core, ids[name]!, 'api', 'running');
     const events: BranchCheckChangedEvent[] = [];
     core.on('branchCheckChanged', (e) => events.push(e));

@@ -572,7 +572,7 @@ export interface Commands {
   /**
    * Runs the Repo from one of its Worktrees (`worktreePath`) or from its own folder (`null`): stops
    * its Services, switches, reloads the config from the new folder, and starts again the Services
-   * that were starting, running or unhealthy (all of them when none was). Resolves once each started
+   * that were starting, running or unhealthy. Resolves once each started
    * Service reached `running` or ended up otherwise. Ends a Branch Check in progress. Switching to
    * the folder it already runs from does nothing. Fails with `worktreeNotFound`, or
    * `installRunning` while its dependencies install.

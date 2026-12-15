@@ -649,7 +649,7 @@ export class DevPanelCore extends EventEmitter<CoreEvents> {
 
   /**
    * Stops the Repo's Services, makes `target` (`undefined`: its own folder) the folder it runs from,
-   * reloads the config from there and starts again the Services that were up (all, when none was).
+   * reloads the config from there and starts again the Services that were up.
    */
   private async switchFolder(repo: RepoState, target: WorktreeView | undefined): Promise<FolderSwitchResult> {
     if (samePath(runFolder(repo), target?.path ?? repo.path)) return { notFound: [], notRunning: [] };
@@ -673,7 +673,7 @@ export class DevPanelCore extends EventEmitter<CoreEvents> {
     await this.reloadNow(repo);
 
     const available = [...repo.services.values()].filter((s) => !s.removed);
-    const toStart = before.size ? available.filter((s) => before.has(s.definition.id)) : available;
+    const toStart = available.filter((s) => before.has(s.definition.id));
     const notFound = [...before].filter(([id]) => !available.some((s) => s.definition.id === id));
     const running = await Promise.all(toStart.map((s) => this.startAndSettle(repo, s)));
     return {

@@ -26,7 +26,7 @@ A **Branch Check** does this for a whole feature in one click. A new "Branches" 
 
 6. As a developer, I want to press "Check" on a branch and have every Repo that has it switch to it, so that a feature spanning three Repos takes one click.
 7. As a developer, I want the Services that were running (starting, running or unhealthy) in a switched Repo to be stopped and started again from the Worktree, so that I check the feature with the same setup I had.
-8. As a developer, I want all Services of a switched Repo to start when none of them was running, so that a cold check also works in one click.
+8. (Dropped 2026-12-15: a switched Repo whose Services were all stopped starts nothing; only Services that were up restart.)
 9. As a developer, I want Repos without this branch to keep running as they are, so that a shared backend on `master` keeps serving the feature's frontend.
 10. As a developer, I want the Worktree's own `.devpanel.yml` to be used when it has one, and otherwise the Repo's Local Config, so that a branch that adds a Service runs as the branch describes it.
 11. As a developer, I want to be told which Services did not exist in the Worktree's config or did not reach `running`, so that I know what to look at.
@@ -60,7 +60,7 @@ A **Branch Check** does this for a whole feature in one click. A new "Branches" 
 - **Not persisted.** The active Worktree lives only in memory. A Server start puts every Repo on its main folder.
 - **Core (`DevPanelCore`).**
   - `listWorktrees()`: for every Repo of the Workspace, its Worktrees (`{ repoId, path, branch }[]`) plus the main folder's current branch. The web groups them by branch.
-  - `switchRepoFolder({ repoId, worktreePath: string | null })`: remembers the Repo's Services that are starting, running or unhealthy; stops all of them (waiting like Stop all); sets or clears the active Worktree; reloads the config from the new run folder; starts the remembered Services that exist in the new config, or all Services when none was remembered, through the normal `startService` path. Result `{ notFound: ServiceRef[]; notRunning: ServiceRef[] }`, as `startServiceSet`. A path that is no longer a Worktree of this Repo: `worktreeNotFound`.
+  - `switchRepoFolder({ repoId, worktreePath: string | null })`: remembers the Repo's Services that are starting, running or unhealthy; stops all of them (waiting like Stop all); sets or clears the active Worktree; reloads the config from the new run folder; starts the remembered Services that exist in the new config through the normal `startService` path. Result `{ notFound: ServiceRef[]; notRunning: ServiceRef[] }`, as `startServiceSet`. A path that is no longer a Worktree of this Repo: `worktreeNotFound`.
   - `startBranchCheck({ branch })`: for each Repo with a Worktree on `branch` (a Repo whose main folder is on `branch` goes to its main folder), `switchRepoFolder` in parallel. Repos running from a Worktree of another branch return to the main folder. Others are untouched. Records the checked branch. No Repo has the branch: `branchNotFound`.
   - `endBranchCheck()`: `switchRepoFolder(null)` for every Repo with an active Worktree. Clears the checked branch.
   - Starting a Service while the active Worktree's folder is gone: `worktreeFolderMissing` (UI offers "Back to main").
@@ -133,7 +133,7 @@ Status: resolved
 
 6. Как разработчик, я хочу нажать «Проверить» на ветке, чтобы каждый Репо, где она есть, переключился на неё, и фича в трёх Репо проверялась одним кликом.
 7. Как разработчик, я хочу, чтобы Сервисы, которые работали (starting, running или unhealthy) в переключаемом Репо, остановились и запустились снова из Worktree, чтобы проверять фичу в той же конфигурации, что была.
-8. Как разработчик, я хочу, чтобы при отсутствии работающих Сервисов в переключаемом Репо запускались все его Сервисы, чтобы проверка «с нуля» тоже шла одним кликом.
+8. (Снято 2026-12-15: если в переключаемом Репо ничего не работало, ничего и не запускается; перезапускаются только работавшие Сервисы.)
 9. Как разработчик, я хочу, чтобы Репо без этой ветки продолжали работать как есть, чтобы общий бэкенд на `master` обслуживал фронтенд фичи.
 10. Как разработчик, я хочу, чтобы использовался собственный `.devpanel.yml` Worktree, если он есть, а иначе Локальный конфиг Репо, чтобы ветка, добавившая Сервис, запускалась так, как она его описывает.
 11. Как разработчик, я хочу знать, каких Сервисов не оказалось в конфиге Worktree и какие не дошли до `running`, чтобы понимать, куда смотреть.
@@ -167,7 +167,7 @@ Status: resolved
 - **Не сохраняется.** Активный Worktree живёт только в памяти. При старте Сервера все Репо в основных папках.
 - **Core (`DevPanelCore`).**
   - `listWorktrees()`: для каждого Репо Workspace его Worktree (`{ repoId, path, branch }[]`) и текущая ветка основной папки. Группирует по веткам web.
-  - `switchRepoFolder({ repoId, worktreePath: string | null })`: запоминает Сервисы Репо в starting, running или unhealthy; останавливает их все (ожидая, как «Остановить всё»); ставит или снимает активный Worktree; перечитывает конфиг из новой папки запуска; запускает запомненные Сервисы, которые есть в новом конфиге, или все Сервисы, если запомненных нет, через обычный путь `startService`. Результат `{ notFound: ServiceRef[]; notRunning: ServiceRef[] }`, как у `startServiceSet`. Путь, который больше не Worktree этого Репо: `worktreeNotFound`.
+  - `switchRepoFolder({ repoId, worktreePath: string | null })`: запоминает Сервисы Репо в starting, running или unhealthy; останавливает их все (ожидая, как «Остановить всё»); ставит или снимает активный Worktree; перечитывает конфиг из новой папки запуска; запускает запомненные Сервисы, которые есть в новом конфиге, через обычный путь `startService`. Результат `{ notFound: ServiceRef[]; notRunning: ServiceRef[] }`, как у `startServiceSet`. Путь, который больше не Worktree этого Репо: `worktreeNotFound`.
   - `startBranchCheck({ branch })`: для каждого Репо с Worktree на `branch` (Репо, чья основная папка на `branch`, переходит в основную папку) параллельно вызывает `switchRepoFolder`. Репо, работающие из Worktree другой ветки, возвращаются в основную папку. Остальные не трогаются. Запоминает проверяемую ветку. Ни у одного Репо нет ветки: `branchNotFound`.
   - `endBranchCheck()`: `switchRepoFolder(null)` для каждого Репо с активным Worktree. Сбрасывает проверяемую ветку.
   - Старт Сервиса, когда папки активного Worktree нет: `worktreeFolderMissing` (UI предлагает «Вернуть на основную»).
